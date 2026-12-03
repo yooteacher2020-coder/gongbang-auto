@@ -487,11 +487,11 @@ function ready(){if(!S.scenes.length){toast('1번에 대본을 먼저 붙여넣�
   if(!Object.keys(S.imgs).length&&!confirm('그림이 하나도 없어요. 검은 화면으로 만들까요?'))return false;return true}
 function prog(p,label){$('#progBox').hidden=false;$('#progBar').style.width=(p*100)+'%';$('#progTxt').textContent=`${label} ${Math.round(p*100)}% · 이 창에 머물러 주세요`}
 function addDl(blob,name,label){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.textContent=`⬇ ${label} 받기 (${(blob.size/1048576).toFixed(0)}MB)`;$('#dl').appendChild(a);a.click()}
-$('#renderLong').onclick=async()=>{if(!ready())return;stopPlay();const btn=$('#renderLong');busy(btn,true,'만드는 중');$('#renderShorts').disabled=true;renderStop=false;
+$('#renderLong').onclick=async()=>{if(!ready())return;if(window.MOA&&!(await MOA.use('maeum')))return;stopPlay();const btn=$('#renderLong');busy(btn,true,'만드는 중');$('#renderShorts').disabled=true;renderStop=false;
   try{const tl=buildTL();const big=$('#res').value==='1080';const blob=await renderVideo(tl,big?1920:1280,big?1080:720,drawLong,prog);
     prog(1,'완성!');addDl(blob,`마음해킹_롱폼_${new Date().toISOString().slice(0,10)}.mp4`,`롱폼 ${fmt(tl.total)}`);$('#progTxt').textContent=`완성! ${fmt(tl.total)} 영상이에요. 받기 버튼이 안 눌렸으면 위 초록 버튼을 누르세요`}
   catch(e){$('#progTxt').textContent=e.message==='STOP'?'멈췄어요':'만들지 못했어요: '+(e.message||e)}finally{busy(btn,false);$('#renderShorts').disabled=false}};
-$('#renderShorts').onclick=async()=>{if(!ready())return;stopPlay();
+$('#renderShorts').onclick=async()=>{if(!ready())return;if(window.MOA&&!(await MOA.use('maeum')))return;stopPlay();
   const groups=[];let curCh=null;S.scenes.forEach((s,i)=>{if(s.chapter)curCh=s.chapter;if(!curCh||!/^일화/.test(curCh))return;if(s.chapter)groups.push({title:s.chapter,idx:[i]});else if(groups.length)groups[groups.length-1].idx.push(i)});
   // 장 마지막 장면의 "다음 이야기 예고" 문장은 쇼츠에선 그대로 둬도 자연스러움
   if(!groups.length){toast('"일화 1. 제목" 같은 장 제목 줄이 있어야 쇼츠로 나눌 수 있어요',4000);return}
@@ -539,5 +539,6 @@ $('#vTitle').oninput=()=>{store.set('long_title',$('#vTitle').value);drawNow()};
   setTimeout(()=>{bgmBuffer().catch(()=>{})},1500);
   const th=store.get('th',null);if(th){$('#thPreset').value=th.p;$('#th1').value=th.a;$('#th2').value=th.b;$('#th3').value=th.c;$('#thPos').value=th.pos||'left'}else thPreset();document.fonts.load('80px "Black Han Sans"','대부분').then(()=>{thFill()})})();
 </script>
+<script src="../moa/moa-pass.js"></script>
 </body>
 </html>

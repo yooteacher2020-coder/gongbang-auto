@@ -1256,6 +1256,7 @@ let OUT=null;
 $('#renderBtn').onclick=async()=>{
   if(S.playing){toast('미리보기를 멈추고 다시 눌러주세요');stopPreview();return}
   if(S.voice.mode!=='none'&&!S.voice.buffer){toast('4단계에서 목소리를 먼저 만들거나 "없음"을 골라주세요',3500);return}
+  if(window.MOA&&!(await MOA.use('maeum')))return;
   const btn=$('#renderBtn');btn.disabled=true;$('#progBox').hidden=false;$('#result').hidden=true;
   if(voiceStale()){
     if(S.voice.mode==='ai'&&S.key){$('#progTxt').textContent='자막·그림을 목소리에 정확히 맞추려고 AI 목소리를 문장별로 다시 만드는 중…';await $('#makeTTS').onclick();
@@ -1360,5 +1361,6 @@ function updAiNote(){$('#aiNote').hidden=!!S.key}
   setTimeout(()=>{if(S.key)fetchTopics()},1500);
 })();
 </script>
+<script src="../moa/moa-pass.js"></script>
 </body>
 </html>

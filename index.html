@@ -1322,6 +1322,7 @@ async function doRender(){
   if(S.playing)stopPreview();
   if(!realMedia()){S.media=S.media.filter(m=>!m.demo).concat(productCards(prod().name));renderThumbs();toast('사진이 없어 상품 이름 화면으로 만들어요. 3단계에 사진을 넣으면 더 잘 팔려요',4000)}
   if(S.voice.mode!=='none'&&!S.voice.buffer){toast('4단계에서 목소리를 먼저 만들거나 "없음"을 골라주세요',3500);return false}
+  if(window.MOA&&!(await MOA.use('shorts')))return false;
   const btn=$('#renderBtn');btn.disabled=true;$('#progBox').hidden=false;$('#result').hidden=true;
   if(window.innerWidth<=920)$('#aside').scrollIntoView({behavior:'smooth'});
   const prog=(p,label)=>{$('#progBar').style.width=(p*100)+'%';$('#progTxt').textContent=`${label} ${Math.round(p*100)}% · 이 화면에 머물러 주세요`};
@@ -1693,5 +1694,6 @@ $('#autoBtn').onclick=autoMake;
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script>
+<script src="moa/moa-pass.js"></script>
 </body>
 </html>

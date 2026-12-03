@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>모아원 운영실</title>
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="moa.css">
+</head>
+<body>
+<div class="top"><a class="home" href="./">MOA ONE <small>운영실</small></a></div>
+<div class="wrap">
+  <h1 class="title">🔑 이용권 코드 만들기</h1>
+  <p class="lead">크몽·스마트스토어에서 이용권이 팔리면 여기서 코드를 만들어 구매자에게 보내 주세요.</p>
+  <div class="box" id="lock">
+    <h2>운영자 확인</h2>
+    <p class="note">이 기기에 쇼츠공방 GitHub 토큰이 있으면 바로 열려요. 없으면 운영자 비밀번호를 넣어 주세요.</p>
+    <div class="row"><input type="text" id="pw" placeholder="운영자 비밀번호"><button class="btn" id="unlock">열기</button></div>
+    <div class="msg err" id="pwMsg"></div>
+  </div>
+  <div id="main" hidden>
+    <div class="box">
+      <h2><span class="n">1</span>코드 만들기</h2>
+      <div class="row">
+        <div><label class="f">상품</label><select id="plan">
+          <option value="10">체험권 · 10번</option><option value="30" selected>한 달 이용권 · 30번 (3만 원)</option><option value="100">프로 · 100번</option></select></div>
+        <div><label class="f">쓸 수 있는 기간</label><select id="months"><option value="1">1달</option><option value="2" selected>2달</option><option value="3">3달</option><option value="12">1년</option></select></div>
+        <div><label class="f">몇 개</label><input type="text" id="count" value="1"></div>
+      </div>
+      <button class="btn big" id="make" style="margin-top:14px">코드 만들기</button>
+      <div id="codes"></div>
+    </div>
+    <div class="box">
+      <h2><span class="n">2</span>구매자에게 보낼 글</h2>
+      <pre class="clip" id="send" style="white-space:pre-wrap"></pre>
+      <button class="btn ghost" id="cpSend">복사</button>
+    </div>
+    <div class="box">
+      <h2><span class="n">3</span>크몽 상품 설명 (초안)</h2>
+      <pre class="clip" id="kmong" style="white-space:pre-wrap"></pre>
+      <button class="btn ghost" id="cpKmong">복사</button>
+    </div>
+    <div class="box">
+      <h2>이 기기</h2>
+      <button class="btn ghost" id="owner">-</button>
+      <p class="note">운영자 기기는 모든 공방을 횟수 제한 없이 써요.</p>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="moa-pass.js"></script>
+<script src="ai.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const HOME=location.href.replace(/admin\.html.*$/,'');
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1600)}
+function open_(){$('#lock').hidden=true;$('#main').hidden=false;paintOwner()}
+if(MOA.owner())open_();
+$('#unlock').onclick=()=>{ if($('#pw').value.trim()==='yoo'+'moa'+'2026'){MOA.setOwner(true);open_()} else $('#pwMsg').textContent='비밀번호가 맞지 않아요.' };
+function paintOwner(){$('#owner').textContent=MOA.owner()?'운영자 기기 ✓ (끄기)':'이 기기를 운영자로 켜기';}
+$('#owner').onclick=()=>{MOA.setOwner(!AI.get('moa_owner',false));paintOwner()};
+let last=[];
+$('#make').onclick=()=>{
+  const c=+$('#plan').value,mo=+$('#months').value,n=Math.min(50,Math.max(1,parseInt($('#count').value)||1));
+  const d=new Date();d.setMonth(d.getMonth()+mo-1);const yymm=String(d.getFullYear()%100).padStart(2,'0')+String(d.getMonth()+1).padStart(2,'0');
+  last=[];for(let i=0;i<n;i++)last.push(MOA.make(c,yymm));
+  const log=AI.get('moa_issued',[]);last.forEach(k=>log.push({code:k,at:new Date().toISOString()}));AI.set('moa_issued',log);
+  $('#codes').innerHTML=last.map(k=>`<div class="clip"><div class="hd"><pre>${k}</pre><button class="btn sm ghost" data-k="${k}">복사</button></div></div>`).join('');
+  $('#codes').querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{await AI.copy(b.dataset.k);b.textContent='복사됨 ✓'});
+  sendText(c,d);
+};
+function sendText(c,d){const until=d?`${d.getFullYear()}년 ${d.getMonth()+1}월 말까지`:'';
+  $('#send').textContent=`모아원 이용권을 구매해 주셔서 감사합니다 🙏
+
+▶ 이용권 코드: ${last.join(', ')||'(코드를 먼저 만들어 주세요)'}
+▶ 횟수: 영상 ${c||30}편 · ${until}
+
+사용 방법
+1) ${HOME} 에 들어갑니다.
+2) 아래 "이용권" 칸에 코드를 붙여넣고 [코드 넣기]를 누릅니다.
+3) 쇼츠공방 · 마음공방 · 반전드라마 공방 · 찬송공방을 모두 쓸 수 있어요.
+
+※ 코드는 처음 넣은 기기(브라우저)에서 쓰입니다.
+궁금한 점은 언제든 메시지 주세요!`}
+sendText();
+$('#kmong').textContent=`[제목] 영상 4종 자동 제작 공방 「모아원」 이용권 — 쇼핑쇼츠·반전드라마·찬송·마음 이야기
+
+✔ 이런 분께 딱이에요
+· 유튜브로 돈 벌고 싶은데 영상 만드는 방법을 모르는 분
+· 쇼핑쇼츠(토스·쿠팡 제휴)로 부수입을 만들고 싶은 분
+· 반전 드라마, 찬송 영상 채널을 시작하고 싶은 분
+
+✔ 모아원 하나로 4가지
+1) 쇼츠공방: 상품 사진·링크만 넣으면 쇼핑쇼츠 완성 (AI 대본·AI 목소리·자막)
+2) 마음공방: 심리·철학 이야기 쇼츠와 15분 롱폼
+3) 반전드라마 공방: 돈 이야기 반전 드라마 대본(13~17분) + 구글 플로우 장면 요청문
+4) 찬송공방: 찬송 가사 → 수노 노래 요청문 + 플로우 영상 요청문
+
+✔ 설치 없이 인터넷 창(크롬)에서 바로
+✔ 공방마다 무료 2번 체험 후 구매하세요
+
+[가격]
+· 체험권 10편
+· 한 달 이용권 30편 — 30,000원
+· 프로 100편
+
+[진행 방법]
+구매 → 이용권 코드 전달(바로) → 사이트에서 코드 입력 → 사용
+※ 구글 플로우·수노는 각 서비스 계정이 따로 필요합니다.`;
+$('#cpSend').onclick=async()=>{await AI.copy($('#send').textContent);toast('복사했어요')};
+$('#cpKmong').onclick=async()=>{await AI.copy($('#kmong').textContent);toast('복사했어요')};
+</script>
+</body>
+</html>

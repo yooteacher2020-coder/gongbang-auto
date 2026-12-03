@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>찬송공방</title>
+<meta name="theme-color" content="#16161d">
+<link rel="icon" href="../icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="../moa/moa.css">
+<style>:root{--accent:#2f6fb3}</style>
+</head>
+<body>
+<div class="top"><a class="home" href="../moa/">MOA ONE <small>모아원</small></a><span class="sp"></span><span class="chip" id="pass">-</span></div>
+<div class="wrap">
+  <h1 class="title">🎵 찬송공방</h1>
+  <p class="lead">찬송 제목과 가사를 넣으면 수노에 넣을 노래 요청문, 구글 플로우 장면 요청문, 업로드 글이 한 번에 나와요.</p>
+
+  <div class="box">
+    <h2><span class="n">1</span>찬송 고르기</h2>
+    <div class="row">
+      <div><label class="f">찬송 제목</label><input type="text" id="title" value="고요한 밤 거룩한 밤"></div>
+      <div style="max-width:160px"><label class="f">찬송가 번호 <small>없으면 빈칸</small></label><input type="text" id="num" value="109"></div>
+    </div>
+    <label class="f">가사 <small>찬송가책의 가사를 붙여넣기 · 절 사이는 빈 줄 한 줄</small></label>
+    <textarea id="lyrics" style="min-height:200px" placeholder="1절 가사…&#10;&#10;2절 가사…&#10;&#10;3절 가사…"></textarea>
+    <p class="note">⚠️ 원곡과 우리말 가사 모두 저작권이 끝난 곡만 쓰세요. "고요한 밤 거룩한 밤"처럼 오래된 찬송이 안전해요.</p>
+  </div>
+
+  <div class="box">
+    <h2><span class="n">2</span>노래 느낌 정하기</h2>
+    <label class="f">편곡</label><div class="chips" id="style"></div>
+    <label class="f">목소리</label><div class="chips" id="voice"></div>
+    <label class="f">영상 배경</label><div class="chips" id="scene"></div>
+    <label class="f">영상 모양</label><div class="chips" id="ratio"><button data-v="16:9" class="on">가로 (롱폼)</button><button data-v="9:16">세로 (쇼츠)</button></div>
+  </div>
+
+  <div class="box">
+    <h2><span class="n">3</span>만들기</h2>
+    <button class="btn big" id="go">🎵 노래·영상 요청문 만들기</button>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="box" id="out" hidden>
+    <h2><span class="n">4</span>결과</h2>
+    <div class="row" style="margin-bottom:12px"><button class="btn y" id="dl">📄 전체 저장 (txt)</button><button class="btn ghost" id="ai">✨ 가사에 맞춘 장면으로 다듬기 (AI)</button></div>
+    <div class="tabs" id="tabs"><button data-v="suno" class="on">① 수노 노래</button><button data-v="flow">② 플로우 장면</button><button data-v="yt">③ 업로드 글</button></div>
+    <div id="view"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="../moa/moa-pass.js"></script>
+<script src="../moa/ai.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(t,ms=1800){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),ms)}
+const STYLE={'잔잔한 피아노':'gentle solo piano ballad, soft strings pad, slow 66 bpm','어쿠스틱 CCM':'acoustic guitar contemporary worship, light percussion, warm, 76 bpm','성가대 합창':'church choir, pipe organ, reverent, majestic, 70 bpm','크리스마스 오케스트라':'cinematic Christmas orchestra, sleigh bells, celesta, strings, 72 bpm','따뜻한 재즈':'soft jazz trio, brushed drums, upright bass, cozy Christmas, 80 bpm'};
+const VOICE={'여성 솔로':'warm clear Korean female vocal','남성 솔로':'warm gentle Korean male vocal','혼성 듀엣':'Korean male and female duet with harmonies','어린이 합창':'Korean children choir, innocent'};
+const SCENE={'눈 내리는 시골 교회':'a small white country church on a snowy hill at night, warm light glowing from the windows, gentle snowfall','촛불 예배당':'a quiet candlelit chapel, rows of flickering candles, wooden pews, soft golden glow','베들레헴 들판':'shepherds on a starry hillside near Bethlehem, a bright star above, sheep resting, peaceful night','크리스마스 마을':'a cozy Korean village street on Christmas Eve, warm lights in windows, light snow, empty and peaceful'};
+const S={style:'잔잔한 피아노',voice:'여성 솔로',scene:'눈 내리는 시골 교회',ratio:'16:9',tab:'suno',res:null};
+function chips(id,obj,key){const el=$(id);el.innerHTML=Object.keys(obj).map((k,i)=>`<button data-v="${esc(k)}" class="${k===S[key]?'on':''}">${esc(k)}</button>`).join('');group(el,v=>S[key]=v)}
+function group(el,cb){el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));cb(b.dataset.v)})}
+chips('#style',STYLE,'style');chips('#voice',VOICE,'voice');chips('#scene',SCENE,'scene');group($('#ratio'),v=>S.ratio=v);
+group($('#tabs'),v=>{S.tab=v;render()});
+const paintPass=()=>$('#pass').innerHTML='<b>'+esc(MOA.status('chansong').text)+'</b>';paintPass();
+
+function stanzas(){return $('#lyrics').value.replace(/\r/g,'').split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).map(x=>x.replace(/^\s*\d+\s*[.절)]\s*/,''))}
+function build(){
+  const t=$('#title').value.trim(),n=$('#num').value.trim(),st=stanzas();
+  const style=`Korean Christian hymn, ${STYLE[S.style]}, ${VOICE[S.voice]}, reverent, peaceful, heartfelt, clear Korean pronunciation`;
+  const lyr=['[Intro]',...st.map((x,i)=>`[Verse ${i+1}]\n${x}`),'[Outro]','(instrumental, gentle ending)'].join('\n\n');
+  const base=SCENE[S.scene],ar=S.ratio==='9:16'?'vertical 9:16':'16:9';
+  const tail=`Cinematic, slow gentle camera movement, ${ar}, 8 seconds, no people's faces in close-up, no text, no subtitles, no logos.`;
+  const shots=['slow push-in establishing shot of','close-up detail shot within','wide drone shot over','soft focus shot with bokeh lights of','slow pan across','gentle dolly shot through'];
+  const flow=[];const per=Math.max(3,Math.round(22/Math.max(1,st.length+1)));
+  flow.push({part:'인트로',p:`Opening title-like shot: ${base}. ${tail}`});
+  st.forEach((x,i)=>{for(let k=0;k<per;k++)flow.push({part:`${i+1}절`,p:`${shots[(i*per+k)%shots.length]} ${base}. Mood follows the hymn verse: "${x.split('\n')[0].slice(0,40)}". A singer seen only from behind or as a distant silhouette, singing quietly. ${tail}`})});
+  flow.push({part:'아웃트로',p:`Final shot: the light slowly fades as snow keeps falling, ${base}. ${tail}`});
+  const label=n?`(찬송가 ${n}장)`:'';
+  const yt={title:`${t} ${label} | ${S.style} 찬송 ${S.voice}`.replace(/\s+/g,' ').trim(),
+    description:`${t} ${label}\n${S.style} 편곡으로 부른 찬송입니다. 조용히 듣고 따라 부르며 마음에 평안을 누리세요.\n\n🎵 노래: AI(Suno)로 제작 · 🎬 영상: AI(Google Flow)로 제작\n구독과 좋아요는 큰 힘이 됩니다 🙏`,
+    tags:`#찬송가 #${t.replace(/\s+/g,'')} ${n?'#찬송가'+n+'장 ':''}#찬양 #크리스마스캐롤 #CCM #은혜찬양 #AI찬양`,
+    thumb:t.length>10?t.slice(0,10):t};
+  return {t,n,st,style,lyr,flow,yt};
+}
+$('#go').onclick=async()=>{
+  const m=$('#msg');if(!$('#title').value.trim()){m.className='msg err';m.textContent='찬송 제목을 넣어 주세요.';return}
+  if(!stanzas().length){m.className='msg err';m.textContent='가사를 붙여넣어 주세요. 절 사이는 빈 줄 한 줄로 띄워 주세요.';return}
+  if(!(await MOA.use('chansong'))){paintPass();return}paintPass();
+  S.res=build();$('#out').hidden=false;render();m.className='msg ok';m.textContent='다 됐어요! ①부터 차례로 복사해서 쓰세요.';$('#out').scrollIntoView({behavior:'smooth'})};
+function card(k,t,note){return `<div class="clip"><div class="hd"><span>${esc(k)}</span><button class="btn sm ghost">복사</button></div><pre>${esc(t)}</pre>${note?`<div class="note">${note}</div>`:''}</div>`}
+function render(){const r=S.res;if(!r)return;const v=$('#view');
+  if(S.tab==='suno')v.innerHTML=card('노래 제목 (Song Title)',r.t)+card('스타일 (Style of Music)',r.style,'수노 "Custom" 모드의 Style 칸에 붙여넣으세요.')+card('가사 (Lyrics)',r.lyr,'Lyrics 칸에 그대로 붙여넣으세요. [Verse] 같은 표시는 노래로 불리지 않아요.');
+  if(S.tab==='flow')v.innerHTML=`<p class="note">노래 약 3분 = 8초 컷 ${r.flow.length}개. 수노 노래를 먼저 받고, 컷을 만들어 순서대로 이어 붙이세요.</p>`+r.flow.map((f,i)=>card(`컷 ${i+1} · ${f.part}`,f.p)).join('');
+  if(S.tab==='yt')v.innerHTML=card('제목',r.yt.title)+card('설명',r.yt.description)+card('태그',r.yt.tags)+card('썸네일 글자',r.yt.thumb);
+  v.querySelectorAll('.clip .btn').forEach(b=>b.onclick=async()=>{await AI.copy(b.closest('.clip').querySelector('pre').textContent);b.textContent='복사됨 ✓'});
+}
+$('#dl').onclick=()=>{const r=S.res;AI.download(`찬송공방_${r.t.replace(/\s+/g,'')}.txt`,`[노래 제목]\n${r.t}\n\n[수노 스타일]\n${r.style}\n\n[수노 가사]\n${r.lyr}\n\n[플로우 장면]\n${r.flow.map((f,i)=>`컷 ${i+1} (${f.part})\n${f.p}`).join('\n\n')}\n\n[유튜브]\n제목: ${r.yt.title}\n설명:\n${r.yt.description}\n태그: ${r.yt.tags}\n썸네일: ${r.yt.thumb}\n`)};
+$('#ai').onclick=async()=>{const r=S.res,b=$('#ai'),m=$('#msg');
+  if(!AI.key()){m.className='msg err';m.textContent=AI.friendly(new Error('NO_KEY'));return}
+  b.disabled=true;m.className='msg';m.textContent='가사 뜻에 맞춰 장면을 다듬는 중이에요…';
+  try{const o=await AI.json(`찬송 "${r.t}"의 뮤직비디오를 구글 플로우(8초 영상 AI)로 만들려고 해요. 배경: ${SCENE[S.scene]}. 영상 비율 ${S.ratio}.
+각 절 가사의 뜻과 감정에 어울리는 장면을 절마다 4개씩, 인트로 1개, 아웃트로 1개 만들어 주세요. 사람 얼굴 클로즈업은 피하고(뒷모습·실루엣·손 정도), 글자·자막이 나오지 않게.
+가사:\n${r.st.map((x,i)=>`${i+1}절: ${x}`).join('\n')}
+JSON으로만 답하세요: {"shots":[{"part":"인트로|1절|2절…|아웃트로","prompt_en":"영어 한두 문장 장면 묘사(카메라 움직임 포함)"}]}`,{max:8000});
+    const tail=`${S.ratio==='9:16'?'Vertical 9:16':'16:9'}, 8 seconds, cinematic, no text, no subtitles, no logos.`;
+    if(o&&o.shots&&o.shots.length){r.flow=o.shots.map(x=>({part:x.part,p:`${x.prompt_en} ${tail}`}));S.tab='flow';$('#tabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v==='flow'));render();m.className='msg ok';m.textContent='가사에 맞춘 장면으로 바꿨어요.'}
+  }catch(e){m.className='msg err';m.textContent=AI.friendly(e)}finally{b.disabled=false}};
+</script>
+</body>
+</html>
