@@ -55,6 +55,13 @@ button{font:inherit;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.spin{animation-duration:2s}}
 .jump{background:var(--panel);border:2px solid var(--ink);border-radius:16px;padding:20px;text-align:center;display:grid;gap:10px}
 .jump b{font-size:18px}
+.today{display:block;background:var(--panel);border:3px solid #e8372c;border-radius:18px;padding:16px;text-align:center;text-decoration:none;color:inherit;margin-bottom:14px}
+.today .tl{display:inline-block;background:#e8372c;color:#fff;font-weight:800;font-size:15px;border-radius:999px;padding:4px 14px;margin-bottom:10px}
+.today img{width:100%;max-height:300px;object-fit:contain;border-radius:12px;background:#fff}
+.today .tn{font-size:19px;font-weight:800;margin:10px 0 4px;line-height:1.35}
+.today .tno{font-size:14px;color:var(--muted)}
+.today .buy{display:block;margin-top:12px;background:#e8372c;color:#fff;font-size:21px;font-weight:800;border-radius:14px;padding:16px 10px}
+.today .ad{display:block;font-size:12px;color:var(--muted);margin-top:8px}
 </style>
 </head>
 <body>
@@ -62,9 +69,11 @@ button{font:inherit;cursor:pointer}
   <p class="disc top" id="discTop" role="note"><span class="adtag">광고</span>이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.<span class="tossx" id="discToss" hidden>토스쇼핑 링크는 토스쇼핑 쉐어링크 활동의 일환으로, 링크를 통한 구매가 발생하면 일정 수수료를 지급받습니다.</span></p>
   <header>
     <div class="ch" id="ch"></div>
-    <h1>영상 속 <span>상품번호</span></h1>
-    <p class="sub">번호를 누르면 바로 구매 페이지로 가요</p>
+    <h1>영상 속 <span>상품</span> 바로 사기</h1>
+    <p class="sub">오늘 영상 상품은 맨 위 버튼을 누르세요</p>
   </header>
+
+  <div id="todayBox"></div>
 
   <div class="jump" id="jump" hidden><span class="spin" aria-hidden="true"></span><b id="jumpTxt"></b><span class="sub">상품 페이지로 이동하고 있어요…</span></div>
 
@@ -137,6 +146,11 @@ $('#q').addEventListener('input',()=>{const q=$('#q').value.trim();if(/^\d+$/.te
     $('#discToss').hidden=!ITEMS.some(p=>isToss(p.link));
     if(d.channel){$('#ch').textContent=d.channel;document.title=`[광고] ${d.channel} · 상품번호로 찾기`}
     $('#msg').textContent=ITEMS.length?'':'아직 올라온 상품이 없어요';
+    // 오늘(가장 최근) 상품을 맨 위에 크게: 시청자가 번호를 몰라도 한 번에 구매 페이지로
+    const T=ITEMS.find(p=>good(p.link));
+    if(T&&!U&&CH!=='maeum'){const t=document.createElement('a');t.className='today';t.href=T.link;t.rel='nofollow sponsored noopener';
+      t.innerHTML=`<span class="tl">🔥 오늘 영상 속 상품</span>${good(T.img)?`<img src="${esc(T.img)}" alt="${esc(T.name||'')}">`:''}<div class="tn">${esc(T.name||'')}</div><div class="tno">상품번호 ${T.num}번</div><span class="buy">${isCoupang(T.link)?'쿠팡에서 바로 사기 →':'바로 사러 가기 →'}</span><span class="ad">[광고] 쿠팡 파트너스 활동의 일환으로, 일정액의 수수료를 제공받습니다</span>`;
+      $('#todayBox').appendChild(t)}
     const list=$('#list');ITEMS.slice(0,60).forEach(p=>list.appendChild(card(p,false)));$('#allLbl').hidden=!ITEMS.length;
     if(q){$('#q').value=q;show(q,true)}else if(matchMedia('(pointer:fine)').matches)$('#q').focus();
   }catch(e){$('#msg').className='msg bad';$('#msg').textContent='목록을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요'}
