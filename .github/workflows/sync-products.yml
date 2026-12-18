@@ -18,5 +18,5 @@ jobs:
             git config user.name "gongbang-bot"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git commit -m "유튜브 새 쇼핑쇼츠 상품 자동 등록" products.json
-            git push
+            for i in 1 2 3; do git pull --rebase -q origin main && git push && break; sleep 5; done
           fi
