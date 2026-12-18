@@ -13,8 +13,21 @@ KST = timezone(timedelta(hours=9))
 def load_feed(src):
     if src:
         return open(src, encoding="utf-8").read()
-    req = urllib.request.Request(FEED, headers={"User-Agent": "Mozilla/5.0"})
-    return urllib.request.urlopen(req, timeout=30).read().decode("utf-8")
+    # 유튜브가 가끔 503을 주므로 두 주소를 번갈아 여러 번 다시 시도한다
+    urls = [FEED, "https://www.youtube.com/feeds/videos.xml?playlist_id=UU" + CHANNEL[2:]]
+    last = None
+    for attempt in range(8):
+        url = urls[attempt % 2]
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            xml = urllib.request.urlopen(req, timeout=30).read().decode("utf-8")
+            if "<entry>" in xml:
+                return xml
+            last = "빈 피드"
+        except Exception as e:
+            last = e
+        time.sleep(15 * (attempt + 1))
+    raise SystemExit(f"유튜브 피드를 못 읽음: {last}")
 
 def parse(xml):
     out = []
