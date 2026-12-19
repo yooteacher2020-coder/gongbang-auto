@@ -27,7 +27,9 @@ def load_feed(src):
         except Exception as e:
             last = e
         time.sleep(15 * (attempt + 1))
-    raise SystemExit(f"유튜브 피드를 못 읽음: {last}")
+    # 유튜브가 계속 막으면 실패 메일 대신 경고만 남기고 다음 예약 실행에 맡긴다
+    print(f"::warning::유튜브 피드를 못 읽음, 다음 실행에서 다시 시도: {last}")
+    return None
 
 def parse(xml):
     out = []
@@ -59,7 +61,10 @@ def main():
     feed = sys.argv[2] if len(sys.argv) > 2 else None
     data = json.load(open(path, encoding="utf-8"))
     have = {i["num"] for i in data["items"]}
-    new = [i for i in parse(load_feed(feed)) if i["num"] not in have]
+    xml = load_feed(feed)
+    if xml is None:
+        return
+    new = [i for i in parse(xml) if i["num"] not in have]
     if not new:
         print("새 상품 없음"); return
     for i in sorted(new, key=lambda x: x["num"]):
